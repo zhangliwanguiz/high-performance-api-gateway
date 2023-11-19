@@ -66,7 +66,17 @@
 * 核心上下文需要一些协议，需要转化的协议后台dubbo，前台RPC
 
 #### 1.2 BaseContext基础上下文实现
+* 协议
+*  转发协议,final修饰,不变性
+* 状态 ,volatile,多线程情况下 
+*  netty 上下文，从通道拿到的
+*  上下文参数
+* 请求过程中发生的异常
+*   是否保持长连接
+*   存放回调函数集合
+*   是否已经释放资源
 #### 1.3 上下文参数
+
 #### 1.4 GateWayRequest实现
 #### 1.5 GatewayResponse实现
 #### 1.6 Rule，FilterConfig实现
