@@ -3,10 +3,10 @@
 
 
 # 为什么会出现Gateway这个项目？
-成熟的框架开发的好处在于其支持快速整合和部署，并且由于其经过了长时间的市场检验，稳定性也能得到一定的保证。但是虽然人家开放了源码给你阅读，但是遇到问题的时候也就意味着你只能花时间从头去了解和排查问题，这就在一定程度上增加了我使用它的成本，他虽然表面看上去是一个透明的箱子，但是在我使用他的时候，只要遇到了问题，我依旧需要将我的手伸进去去触及那些我未曾了解的细节。并且，成熟稳定可能也就意味着考虑过多，过多的将一些当前项目所不需要的功能整合进系统，导致系统过度冗余，那么此时，我们肯定是希望能基于自己的需求开发出一个适应自己需求的网关的。<br />	因此BlossomGateway也就应运而生了。
-<a name="IgGLc"></a>
+成熟的框架开发的好处在于其支持快速整合和部署，并且由于其经过了长时间的市场检验，稳定性也能得到一定的保证。但是虽然人家开放了源码给你阅读，但是遇到问题的时候也就意味着你只能花时间从头去了解和排查问题，这就在一定程度上增加了我使用它的成本，他虽然表面看上去是一个透明的箱子，但是在我使用他的时候，只要遇到了问题，我依旧需要将我的手伸进去去触及那些我未曾了解的细节。并且，成熟稳定可能也就意味着考虑过多，过多的将一些当前项目所不需要的功能整合进系统，导致系统过度冗余，那么此时，我们肯定是希望能基于自己的需求开发出一个适应自己需求的网关的。因此Gateway也就应运而生了。
+
 # 为什么需要自研网关？
-其实我认为思考问题一个很好的方式是从反方向去思考，我可以先列举出直接使用成熟框架的好处，那么它的好处的反方向就是他的缺点。也就是设计自研网关的必要性。<br />所以我当初思考了几个开源框架的好处，然后从侧面思考，就能思考出其缺点。
+其实我认为思考问题一个很好的方式是从反方向去思考，我可以先列举出直接使用成熟框架的好处，那么它的好处的反方向就是他的缺点。也就是设计自研网关的必要性。所以我当初思考了几个开源框架的好处，然后从侧面思考，就能思考出其缺点。
 
 1. **稳定性**:
    - **优点**: 稳定性意味着可靠的行为和预期的输出。
@@ -315,12 +315,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/10/23 19:57
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * 配置加载类
  */
 @Slf4j
@@ -494,12 +489,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.net.InetSocketAddress;
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/10/24 19:23
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * Netty的Server端实现
  */
 
@@ -697,12 +687,7 @@ import lombok.extern.slf4j.Slf4j;
 
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/10/24 13:57
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * 连接管理器，管理连接对生命周期
  * 当前类提供出站和入站事件的处理能力，能够管理网络链接的整个生命周期
  * 服务器连接管理器，用于监控和管理网络连接的生命周期事件。
@@ -816,12 +801,7 @@ import org.asynchttpclient.DefaultAsyncHttpClient;
 import org.asynchttpclient.DefaultAsyncHttpClientConfig;
 import java.io.IOException;
 /**
- * @author: ZhangBlossom
- * @date: 2023/10/23 12:57
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  *
  * NettyHttpClient 类负责创建和管理基于Netty的异步HTTP客户端。
  * 它实现了LifeCycle接口，以提供初始化、启动和关闭客户端的方法。
@@ -1124,12 +1104,7 @@ import java.util.stream.Collectors;
 
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/10/29 16:25
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * 这个类就用来实现我们注册中心的具体方法
  */
 
@@ -1640,12 +1615,7 @@ import java.util.concurrent.Executor;
 
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/11/1 19:25
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * 这个类就用来实现我们配置中心的具体方法
  */
 
@@ -1774,12 +1744,7 @@ import java.util.Set;
 
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/10/23 19:57
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * Rule规则类
  */
 @Data
@@ -2384,12 +2349,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static blossom.project.common.enums.ResponseCode.SERVICE_INSTANCE_NOT_FOUND;
 
 /**
- * @author: ZhangBlossom
- * @date: 2023/11/1 9:53
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * 当前类用于提供随机抽取后端服务的负载均衡实现
  */
 @Slf4j
@@ -3349,13 +3309,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * @param <E> 队列中存储的事件类型
- * @author: ZhangBlossom
- * @date: 2023/11/13 18:57
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  * 基于Disruptor实现的多生产者多消费组无锁队列
  * 这个类的主要作用是基于 Disruptor 实现的多生产者多消费者无锁队列，
  * 通过 Builder 模式进行灵活的参数配置。其中使用了 Disruptor 的一些核心概念，如
@@ -3729,12 +3683,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.http.*;
 import lombok.extern.slf4j.Slf4j;
 /**
- * @author: ZhangBlossom
- * @date: 2023/11/13 23:57
- * @contact: QQ:4602197553
- * @contact: WX:qczjhczs0114
- * @blog: https://blog.csdn.net/Zhangsama1
- * @github: https://github.com/ZhangBlossom
+
  *
  */
 
