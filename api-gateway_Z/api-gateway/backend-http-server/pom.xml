@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
         <artifactId>api-gateway</artifactId>
-        <groupId>org.imooc</groupId>
+        <groupId>org.zlw</groupId>
         <version>1.0-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
@@ -29,7 +29,7 @@
             <version>5.3.18</version>
         </dependency>
         <dependency>
-            <groupId>org.imooc</groupId>
+            <groupId>org.zlw</groupId>
             <artifactId>gateway-client</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
@@ -43,7 +43,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>2.1.7.RELEASE</version>
                 <configuration>
-                    <mainClass>org.imooc.backend.http.server.Application</mainClass>
+                    <mainClass>org.zlw.backend.http.server.Application</mainClass>
                     <addResources>true</addResources>
                 </configuration>
             </plugin>
