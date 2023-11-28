@@ -949,8 +949,7 @@ Nacos是一个更易于构建云原生应用的动态服务发现、配置管理
 4. **服务及其元数据管理**：Nacos能够管理服务的元数据信息，如权重、区域、版本等，为服务路由、负载均衡提供依据。
 5. **支持AP和CP模式的服务**：根据CAP理论，Nacos支持在AP（可用性和分区容错性）和CP（一致性和分区容错性）模式之间的切换，以满足不同场景的需求。
 
-简而言之，作为目前最火热的注册中心和配置中心，Nacos提供了许多强大的功能，无论是可视化的Web网页方便操作，还是说开箱即用的特性，开源的代码和活跃的社区，以及CP和AP双支持的特性，都是我选择Nacos作为我项目注册中心和配置中心的原因。<br />[使用Nacos实现动态线程池技术以及Nacos配置文件更新监听事件](https://blog.csdn.net/Zhangsama1/article/details/131227567?ops_request_misc=%257B%2522request%255Fid%2522%253A%2522169812851116800213040303%2522%252C%2522scm%2522%253A%252220140713.130102334.pc%255Fblog.%2522%257D&request_id=169812851116800213040303&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~blog~first_rank_ecpm_v1~rank_v31_ecpm-1-131227567-null-null.nonecase&utm_term=Nacos&spm=1018.2226.3001.4450)
-<a name="wYmwn"></a>
+简而言之，作为目前最火热的注册中心和配置中心，Nacos提供了许多强大的功能，无论是可视化的Web网页方便操作，还是说开箱即用的特性，开源的代码和活跃的社区，以及CP和AP双支持的特性，都是我选择Nacos作为我项目注册中心和配置中心的原因。
 ## 几个重要概念
 在讲解Nacos服务注册的具体代码之前，我们先简单的了解一下Nacos中的几个重要的概念。
 
@@ -2906,7 +2905,7 @@ String result = new MyHystrixCommand("Fallback Value").execute();
 上面的代码编写完毕之后，我们就已经完成了熔断降级了。<br />	接下来我们来看看具体的效果。<br />	启动后端服务，并且让后端服务进行长时间的阻塞。<br />	那么此时就会触发一个超时的异常，此时就会出现熔断降级。<br />![image.png](https://cdn.nlark.com/yuque/0/2023/png/34806522/1700061994589-1a143e91-f489-408a-a87d-90867d74ce3f.png#averageHue=%23f3e48f&clientId=ubd801326-d7f4-4&from=paste&height=261&id=ue3fab2b4&originHeight=391&originWidth=1690&originalType=binary&ratio=1.5&rotation=0&showTitle=false&size=273686&status=done&style=none&taskId=ufec00abc-97f7-4bc4-ac9f-96a99584eea&title=&width=1126.6666666666667)
 <a name="mzGw4"></a>
 ## 鉴权过滤器
-[更加详细的鉴权过滤器的使用可以看这篇](https://blog.csdn.net/Zhangsama1/article/details/134231366)<br />网关作为请求的入口门户，起到了拦截和鉴权的作用。<br />这里我使用基于JWT的鉴权，在上面的知识点中已经基本的讲解了JWT的一些基本知识了，接下来我们直接来讨论如何基于JWT进行鉴权。<br />想要获得token，我们的常见做法一般都是先通过登录请求来完成，因此我编写了有个服务用于提供登录功能，并且保存token信息到我们的cookie中，这样子当我们的请求需要访问某些需要鉴权的路径的时候，我们就校验其cookie中的token信息即可。<br />我们首先从login登录接口得到我们的token并且保存到cookie中。<br />![image.png](https://cdn.nlark.com/yuque/0/2023/png/34806522/1700109989425-c7779726-4874-4596-a2ca-749d59291905.png#averageHue=%23c6eccb&clientId=uc3df081e-bf85-4&from=paste&height=170&id=ufa826ef2&originHeight=255&originWidth=1279&originalType=binary&ratio=1.5&rotation=0&showTitle=false&size=52363&status=done&style=none&taskId=u589c0892-5c94-43c2-a1cf-417a17d80cd&title=&width=852.6666666666666)<br />之后我们发送请求的时候，如果当前路径需要对token进行校验，我们只需要在配置中心中对当前路径进行配置即可，方式如下：
+网关作为请求的入口门户，起到了拦截和鉴权的作用。<br />这里我使用基于JWT的鉴权，在上面的知识点中已经基本的讲解了JWT的一些基本知识了，接下来我们直接来讨论如何基于JWT进行鉴权。<br />想要获得token，我们的常见做法一般都是先通过登录请求来完成，因此我编写了有个服务用于提供登录功能，并且保存token信息到我们的cookie中，这样子当我们的请求需要访问某些需要鉴权的路径的时候，我们就校验其cookie中的token信息即可。<br />我们首先从login登录接口得到我们的token并且保存到cookie中。<br />![image.png](https://cdn.nlark.com/yuque/0/2023/png/34806522/1700109989425-c7779726-4874-4596-a2ca-749d59291905.png#averageHue=%23c6eccb&clientId=uc3df081e-bf85-4&from=paste&height=170&id=ufa826ef2&originHeight=255&originWidth=1279&originalType=binary&ratio=1.5&rotation=0&showTitle=false&size=52363&status=done&style=none&taskId=u589c0892-5c94-43c2-a1cf-417a17d80cd&title=&width=852.6666666666666)<br />之后我们发送请求的时候，如果当前路径需要对token进行校验，我们只需要在配置中心中对当前路径进行配置即可，方式如下：
 ```
 {
             "id": "http-server",
@@ -3156,7 +3155,7 @@ accessLog.info("{} {} {} {} {} {} {}",
 ![image.png](https://cdn.nlark.com/yuque/0/2023/png/34806522/1700113237893-fa2ef8c3-116a-4b7a-85e7-0c01b1bd2556.png#averageHue=%23f5f4f4&clientId=uc3df081e-bf85-4&from=paste&height=491&id=u4ca0c1dc&originHeight=737&originWidth=1397&originalType=binary&ratio=1.5&rotation=0&showTitle=false&size=110957&status=done&style=none&taskId=ucfa2ee65-b815-4718-9a66-27a42f87199&title=&width=931.3333333333334)
 <a name="qPBEv"></a>
 ## 基于缓存的优化
-[详细介绍可以看这篇文章](https://blog.csdn.net/Zhangsama1/article/details/134341512)<br />在之前我们就已经埋了一个伏笔，也就是我们的网关每次遇到请求的时候都需要重新构建一个过滤器链来进行对请求的处理，从而影响了请求的处理速度，那么接下来，我们就使用缓存的方式来缓存我们的过滤器链，从而优化项目的执行速度。<br />我们的解决方法其实就是在项目中引入Caffeine，并且在对于相同的规则的时候，我们复用之前创建的过滤器链即可。
+在之前我们就已经埋了一个伏笔，也就是我们的网关每次遇到请求的时候都需要重新构建一个过滤器链来进行对请求的处理，从而影响了请求的处理速度，那么接下来，我们就使用缓存的方式来缓存我们的过滤器链，从而优化项目的执行速度。<br />我们的解决方法其实就是在项目中引入Caffeine，并且在对于相同的规则的时候，我们复用之前创建的过滤器链即可。
 ```
 /**
  * 使用Caffeine缓存 并且设定过期时间10min
