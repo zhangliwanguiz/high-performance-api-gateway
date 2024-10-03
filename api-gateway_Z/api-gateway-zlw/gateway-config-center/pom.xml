@@ -9,10 +9,14 @@
 
     <groupId>org.example</groupId>
     <artifactId>gateway-config-center</artifactId>
-    <packaging>jar</packaging>
+    <packaging>pom</packaging>
 
     <name>gateway-config-center</name>
     <url>http://maven.apache.org</url>
+    <modules>
+        <module>gateway-config-center-api</module>
+        <module>gateway-config-center-nacos-impl</module>
+    </modules>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

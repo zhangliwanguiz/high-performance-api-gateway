@@ -9,12 +9,18 @@
 
     <groupId>org.example</groupId>
     <artifactId>gateway-register-center</artifactId>
-    <packaging>jar</packaging>
+    <packaging>pom</packaging>
 
     <name>gateway-register-center</name>
     <url>http://maven.apache.org</url>
+    <modules>
+        <module>gateway-register-center-api</module>
+        <module>gateway-register-center-nacos-impl</module>
+    </modules>
 
     <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 

@@ -1,7 +1,0 @@
-org.zlw.core.filter.loadbalance.LoadBalanceFilter
-org.zlw.core.filter.router.RouterFilter
-org.zlw.core.filter.user.UserAuthFilter
-org.zlw.core.filter.gray.GrayFilter
-org.zlw.core.filter.monitor.MonitorFilter
-org.zlw.core.filter.monitor.MonitorEndFilter
-org.zlw.core.filter.mock.MockFilter

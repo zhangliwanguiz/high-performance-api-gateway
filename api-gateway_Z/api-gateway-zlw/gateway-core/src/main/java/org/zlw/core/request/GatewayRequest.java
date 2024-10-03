@@ -1,225 +1,331 @@
 package org.zlw.core.request;
 
-import io.netty.handler.codec.http.FullHttpRequest;
-import io.netty.handler.codec.http.HttpHeaders;
-import io.netty.handler.codec.http.HttpMethod;
-import io.netty.handler.codec.http.QueryStringDecoder;
-import io.netty.handler.codec.http.cookie.Cookie;
+import com.google.common.collect.Lists;
+import com.jayway.jsonpath.JsonPath;
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.http.*;
+import io.netty.handler.codec.http.cookie.ServerCookieDecoder;
 import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.asynchttpclient.Request;
 import org.asynchttpclient.RequestBuilder;
+import org.zlw.common.constants.BasicConst;
+import org.zlw.common.utils.TimeUtil;
+import org.zlw.core.request.IGatewayRequest;
 
 import java.nio.charset.Charset;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
- * 网关请求对象
+ * @PROJECT_NAME: api-gateway
+ * @DESCRIPTION: 网关请求类
+ * @USER: WuYang
+ * @DATE: 2022/12/29 21:01
  */
-public class GatewayRequest implements IGateWayRequest{
-//定义网关自身属性
+@Slf4j
+public class GatewayRequest implements IGatewayRequest {
+
     /**
-     * 服务唯一ID
+     * 服务ID
      */
     @Getter
-    private final  String uniqueId;
+    private final String uniqueId;
+
     /**
-     * 进入网关开始时间
+     * 请求进入网关时间
      */
     @Getter
     private final long beginTime;
-    /**
-     * 进入网关结束时间
-     */
-    @Getter
-    private final long endTime;
-    /**
-     * 字符集
-     */
-    @Getter
-    private final Charset charset;
 
-    //网关请求的时候，请求对象里面也要包括的客户端的IP：流控，黑白名单
     /**
-     * 客户端ip
+     * 字符集不会变的
+     */
+    @Getter
+    private final  Charset charset;
+
+    /**
+     * 客户端的IP，主要用于做流控、黑白名单
      */
     @Getter
     private final String clientIp;
 
     /**
-     * 服务端主机名
+     * 请求的地址：IP：port
      */
     @Getter
     private final String host;
+
     /**
-     * 服务端的请求路径 .com/xxx/xx/xx
-     * 不包括请求参数
+     *  请求的路径   /XXX/XXX/XX
      */
     @Getter
     private final String path;
+
     /**
-     * 统一资源标识符.com/xxx/xx/xx?attr=1&attr2=2
+     * URI：统一资源标识符，/XXX/XXX/XXX?attr1=value&attr2=value2
+     * URL：统一资源定位符，它只是URI的子集一个实现
      */
     @Getter
     private final String uri;
-    /**
-     * 请求方式定义
-     * post,get,put
-     * @param host
-     */
-    @Getter
-    private final HttpMethod httpMethod;
 
     /**
-     * 请求格式
-     * @param host
+     * 请求方法 post/put/GET
      */
     @Getter
-    private final HttpMethod contentType;
+    private final HttpMethod method;
 
     /**
-     * 请求头
-     * Cookie放在里面的
-     * @param host
+     * 请求的格式
      */
     @Getter
-private final HttpHeaders httpHeaders;
+    private final String contentType;
+
+    /**
+     * 请求头信息
+     */
+    @Getter
+    private final HttpHeaders headers;
+
     /**
      * 参数解析器
      */
     @Getter
     private final QueryStringDecoder queryStringDecoder;
+
     /**
-     * 是否合法的请求
+     * FullHttpRequest
      */
     @Getter
     private final FullHttpRequest fullHttpRequest;
 
-
-    //Post方式怎么拿到
     /**
      * 请求体
      */
+    @Getter
     private String body;
 
     /**
-     *
+     * JWT
      */
-    private Map<String,Cookie> cookieMap;
-    /**
-     * Post请求参数
-     */
-    private Map<String, List<String>> postParamters;
+    @Setter
+    @Getter
+    private long userId;
 
     /**
-     * 可修改协议，默认Http://
+     * 请求Cookie
+     */
+    @Getter
+    private Map<String,io.netty.handler.codec.http.cookie.Cookie> cookieMap;
+
+    /**
+     * post请求定义的参数结合
+     */
+    @Getter
+    private Map<String,List<String>> postParameters;
+
+
+    /******可修改的请求变量***************************************/
+    /**
+     * 可修改的Scheme，默认是http://
+     */
+    private String modifyScheme;
+@Getter
+    private String modifyHost;
+
+    private String modifyPath;
+
+    /**
+     * 构建下游请求是的http请求构建器
+     */
+    private final RequestBuilder requestBuilder;
+
+    /**
+     * 构造器
+     * @param uniqueId
+     * @param charset
+     * @param clientIp
      * @param host
+     * @param uri
+     * @param method
+     * @param contentType
+     * @param headers
+     * @param fullHttpRequest
      */
-    private  String modifyScheme;
-    /**
-     * 可修改主机名
-     * @param host
-     */
-    private  String modifyHost;
-
-    /**
-     * 可修改路径
-     * @param host
-     */
-    private  String modifyPath;
-
-
-//    提供一个方法，传进是这个样子，构建请求下一个服务器
-    /**
-     * 构建下游请求时候的http构建器
-     */
-    private  final RequestBuilder requestBuilder;
-    //不变的构造起来
-    public GatewayRequest(String uniqueId, long beginTime,
-                          long endTime, Charset charset,
-                          String clientIp, String host,
-                          String path, String uri,
-                          HttpMethod httpMethod, HttpMethod contentType,
-                          HttpHeaders httpHeaders,
-                          QueryStringDecoder queryStringDecoder,
-                          FullHttpRequest fullHttpRequest, RequestBuilder requestBuilder) {
+    public GatewayRequest(String uniqueId, Charset charset, String clientIp, String host, String uri, HttpMethod method, String contentType, HttpHeaders headers, FullHttpRequest fullHttpRequest) {
         this.uniqueId = uniqueId;
-        this.beginTime = beginTime;
-        this.endTime = endTime;
+        this.beginTime = TimeUtil.currentTimeMillis();
         this.charset = charset;
         this.clientIp = clientIp;
         this.host = host;
-        this.path = path;
         this.uri = uri;
-        this.httpMethod = httpMethod;
+        this.method = method;
         this.contentType = contentType;
-        this.httpHeaders = httpHeaders;
-        this.queryStringDecoder = queryStringDecoder;
+        this.headers = headers;
         this.fullHttpRequest = fullHttpRequest;
-        this.requestBuilder = requestBuilder;
+        this.queryStringDecoder = new QueryStringDecoder(uri,charset);
+        this.path  = queryStringDecoder.path();
+        this.modifyHost = host;
+        this.modifyPath = path;
+
+        this.modifyScheme = BasicConst.HTTP_PREFIX_SEPARATOR;
+        this.requestBuilder = new RequestBuilder();
+        this.requestBuilder.setMethod(getMethod().name());
+        this.requestBuilder.setHeaders(getHeaders());
+        this.requestBuilder.setQueryParams(queryStringDecoder.parameters());
+
+        ByteBuf contentBuffer = fullHttpRequest.content();
+        if(Objects.nonNull(contentBuffer)){
+            this.requestBuilder.setBody(contentBuffer.nioBuffer());
+        }
+    }
+
+    /**
+     * 获取请求体
+     * @return
+     */
+    public String getBody(){
+        if(StringUtils.isEmpty(body)){
+            body = fullHttpRequest.content().toString(charset);
+        }
+        return body;
+    }
+
+    /**
+     * 获取Cookie
+     * @param name
+     * @return
+     */
+    public  io.netty.handler.codec.http.cookie.Cookie getCookie(String name){
+        if(cookieMap == null){
+            cookieMap = new HashMap<String,io.netty.handler.codec.http.cookie.Cookie>();
+            String cookieStr = getHeaders().get(HttpHeaderNames.COOKIE);
+            Set<io.netty.handler.codec.http.cookie.Cookie> cookies = ServerCookieDecoder.STRICT.decode(cookieStr);
+            for(io.netty.handler.codec.http.cookie.Cookie cookie: cookies){
+                cookieMap.put(name,cookie);
+            }
+        }
+        return cookieMap.get(name);
+    }
+
+    /**
+     * 获取指定名词参数值
+     * @param name
+     * @return
+     */
+    public List<String> getQueryParametersMultiple(String name){
+        return  queryStringDecoder.parameters().get(name);
+    }
+
+    /**
+     * post请求获取指定名词参数值
+     * @param name
+     * @return
+     */
+    public List<String> getPostParametersMultiples(String name){
+        String body = getBody();
+        if(isFormPost()){
+            if(postParameters == null){
+                QueryStringDecoder paramDecoder = new QueryStringDecoder(body,false);
+                postParameters = paramDecoder.parameters();
+            }
+            if(postParameters == null || postParameters.isEmpty()){
+                return null;
+            }else{
+                return   postParameters.get(name);
+            }
+        } else if (isJsonPost()){
+            try {
+                return Lists.newArrayList(JsonPath.read(body,name).toString());
+            }catch (Exception e){
+                log.error("JsonPath解析失败，JsonPath:{},Body:{},",name,body,e);
+            }
+        }
+        return null;
     }
 
 
 
-
-
     @Override
-    public void setModifyHost(String host) {
-
+    public void setModifyHost(String modifyHost) {
+        this.modifyHost = modifyHost;
     }
 
     @Override
     public String getModifyHost() {
-        return null;
+        return modifyHost;
     }
 
     @Override
-    public void setModifyPath(String path) {
-
+    public void setModifyPath(String modifyPath) {
+        this.modifyPath = modifyPath;
     }
 
     @Override
     public String getModifyPath() {
-        return null;
+        return modifyPath;
     }
 
     @Override
     public void addHeader(CharSequence name, String value) {
-
+        requestBuilder.addHeader(name,value);
     }
 
     @Override
     public void setHeader(CharSequence name, String value) {
-
+        requestBuilder.setHeader(name,value);
     }
 
     @Override
     public void addQueryParam(String name, String value) {
-
+        requestBuilder.addQueryParam(name,value);
     }
 
     @Override
     public void addFormParam(String name, String value) {
-
+        if(isFormPost()){
+            requestBuilder.addFormParam(name,value);
+        }
     }
 
     @Override
-    public void addOrReplaceCookie(Cookie cookie) {
-
+    public void addOrReplaceCookie(org.asynchttpclient.cookie.Cookie cookie) {
+        requestBuilder.addOrReplaceCookie(cookie);
     }
 
     @Override
     public void setRequestTimeout(int requestTimeout) {
-
+        requestBuilder.setRequestTimeout(requestTimeout);
     }
 
     @Override
-    public void getFinalUrl(int requestTimeout) {
-
+    public String getFinalUrl() {
+        return modifyScheme+modifyHost+modifyPath;
     }
 
+    /**
+     * 转发之前做的一些处理
+     * @return
+     */
     @Override
-    public Request Build() {
-        return null;
+    public Request build() {
+        requestBuilder.setUrl(getFinalUrl());
+        //鉴权构建请求头
+        requestBuilder.addHeader("userId", String.valueOf(userId));//设置用户id 用于下游的服务使用
+        return requestBuilder.build();
     }
+
+    public  boolean isFormPost(){
+        return HttpMethod.POST.equals(method) &&
+                (contentType.startsWith(HttpHeaderValues.FORM_DATA.toString()) ||
+                        contentType.startsWith(HttpHeaderValues.APPLICATION_X_WWW_FORM_URLENCODED.toString()));
+    }
+
+    public  boolean isJsonPost(){
+        return HttpMethod.POST.equals(method) && contentType.startsWith(HttpHeaderValues.APPLICATION_JSON.toString());
+    }
+
+
+
 }

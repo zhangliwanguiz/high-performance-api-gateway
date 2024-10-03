@@ -1,113 +1,141 @@
 package org.zlw.core.context;
 import io.netty.channel.ChannelHandlerContext;
+import org.zlw.common.config.Rule;
 
+import java.util.Map;
 import java.util.function.Consumer;
-//import io.netty.util.internal.shaded.org.jctools.queues.MessagePassingQueue;
 
+/**
+ * 核心上下文接口定义
+ */
 public interface IContext {
-    /**
-     * 网关上下文生命周期，运行中状态
-     *
-     */
-    int Runing  = 1;
-    /**
-     * 标识运行过程中发生错误，对其进行标识
-     * 告诉我们请求已经结束，需要返回客服端
-     */
-    int Written =0;
-    /**
-     *写回成功需要进行标记 ,防止并发情况下的多次写回
-     */
-    int Completed =1;
-    /**
-     * 表示网请求结束
-     */
-    int Terminated = 2;
-
-    //网关流转
 
     /**
-     * 设置上下文状态为运行中
+     * 一个请求正在执行中的状态
      */
-    void runned();
+    int RUNNING = 0;
+    /**
+     * 标志请求结束，写回Response
+     */
+    int WRITTEN = 1;
+    /**
+     * 写回成功后，设置该标识，如果是Netty ，ctx.WriteAndFlush(response)
+     */
+    int COMPLETED = 2;
+    /**
+     * 整个网关请求完毕，彻底结束
+     */
+    int TERMINATED = -1;
+
+
+
+    /**
+     * 设置上下文状态为正常运行状态
+     */
+    void running();
+
     /**
      * 设置上下文状态为标记写回
      */
-    void writtened();
+    void written();
     /**
      * 设置上下文状态为标记写回成功
      */
     void completed();
     /**
-     * 设置上下文状态为标记请求结束
+     * 设置上下文状态为标记写回成功
      */
     void terminated();
+
     /**
-     * 判断网关状态
+     * 判断网关状态运行状态
+     * @return
      */
     boolean isRunning();
-    boolean iswrittened();
-    boolean iscompleted();
-    boolean isterminated();
+    boolean isWritten();
+    boolean isCompleted();
+    boolean isTerminated();
+
     /**
-     * 获取协议
+     * 获取请求转换协议
      * @return
      */
-    String getProtovol();
+    String getProtocol();
     /**
-     *获取请求对象
+     * 获取请求转换协议
      * @return
      */
-    Object getRequset();
+    Rule getRule();
     /**
-     *获取返回对象
+     * 获取请求对象
+     * @return
+     */
+    Object getRequest();
+    /**
+     * 获取请求结果
      * @return
      */
     Object getResponse();
+
     /**
-     *设置返回对象
+     * 获取异常信息
      * @return
      */
-    void setResponse(Object response);
+    Throwable getThrowable();
     /**
-     *获取异常对象
+     * 获取上下文参数
      * @return
      */
-   Throwable getThrowable();
+    Object getAttribute(Map<String,Object> key);
+
     /**
-     *设置异常对象
+     * 设置请求规则
+     * @return
+     */
+    void setRule();
+    /**
+     * 设置请求返回结果
+     * @return
+     */
+    void setResponse();
+    /**
+     * 设置请求异常信息
      * @return
      */
     void setThrowable(Throwable throwable);
+    /**
+     * 设置上下文参数
+     * @return
+     */
+    void setAttribute(String key,Object obj);
 
     /**
-     * 3星
-     *    获取Netty上下文
+     * 获取Netty上下文
+     *
+     * @return
      */
-
     ChannelHandlerContext getNettyCtx();
 
     /**
-     *  是否保持连接
-     *  是否是长连接
+     * 是否保持连接
+     * @return
      */
-
     boolean isKeepAlive();
-/**
- * 释放请求资源
- */
-boolean releaseRequest();
     /**
-     * 异步
-     * 设置写回接收回调函数
+     * 释放资源
      */
-void setCompletedCallBack(Consumer<IContext> consumer);
+    void releaseRequest();
+
     /**
-     * 执行写回接收回调函数
+     * 设置回调函数
+     * @param consumer
      */
-    void invokeCompletedCallBack(Consumer<IContext> consumer);
+    void setCompletedCallBack(Consumer<IContext> consumer);
 
-
-
+    /**
+     * 设置回调函数
+     * @param
+     */
+    void invokeCompletedCallBack();
 
 }
