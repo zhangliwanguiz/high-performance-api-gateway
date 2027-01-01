@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.zlw.common.enums.ResponseCode;
 import org.zlw.common.exception.ResponseException;
+import org.zlw.core.Config;
+import org.zlw.core.ConfigLoader;
 import org.zlw.core.context.GatewayContext;
 import org.zlw.core.filter.Filter;
 import org.zlw.core.filter.FilterAspect;
@@ -19,7 +21,7 @@ import static org.zlw.common.constants.FilterConst.*;
         name = USER_AUTH_FILTER_NAME,
         order =USER_AUTH_FILTER_ORDER )
 public class UserAuthFilter implements Filter {
-    private static final String SECRET_KEY = "faewifheafewhefsfjkds";//密钥,需要和用户服务里面的密钥一样
+    private static final String DEFAULT_SECRET = "local-dev-secret-change-me";
     private static final String COOKIE_NAME = "user-jwt";//cookie名称
     @Override
     public void doFilter(GatewayContext ctx) throws Exception {
@@ -51,7 +53,12 @@ public class UserAuthFilter implements Filter {
      * @return
      */
     private long parseUserId(String token) {
-        Jwt jwt = Jwts.parser().setSigningKey(SECRET_KEY).parse(token);//通过密钥解析token
+        String secretKey = System.getenv("JWT_SECRET");
+        if (StringUtils.isBlank(secretKey)) {
+            Config config = ConfigLoader.getConfig();
+            secretKey = config == null ? DEFAULT_SECRET : config.getJwtSecret();
+        }
+        Jwt jwt = Jwts.parser().setSigningKey(secretKey).parse(token);//通过密钥解析token
         return Long.parseLong(((DefaultClaims)jwt.getBody()).getSubject());//获取用户id
     }
 }

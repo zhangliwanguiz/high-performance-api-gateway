@@ -12,7 +12,7 @@ public class JwtTest {
 
     @Test
     public void jwt() {
-        String secretKey = "nvjkdnvsjfkdnvsfjv";//私钥
+        String secretKey = System.getenv().getOrDefault("JWT_SECRET", "local-dev-secret-change-me");
         String token = Jwts.builder()
                 .setSubject("10000")//用户id
                 .setIssuedAt(new Date())//时间

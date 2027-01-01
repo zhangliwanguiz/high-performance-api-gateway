@@ -2,7 +2,7 @@
 
 一个基于 **Netty + Nacos + Redis + Hystrix** 的自研 HTTP API 网关，支持动态路由、负载均衡、灰度发布、JWT 鉴权、限流、熔断降级、接口 Mock 与监控指标暴露。全部规则通过 Nacos 配置中心**热更新**，无需重启网关。
 
-> 完整的设计与实现说明（毕业设计论文）见 [docs/毕业设计论文-基于Netty实现的高性能网关.md](docs/毕业设计论文-基于Netty实现的高性能网关.md)。
+> 架构与关键实现细节见 [docs/技术设计说明.md](docs/技术设计说明.md)。
 
 ---
 
@@ -54,14 +54,9 @@ AsyncHttpClient 异步转发到后端实例（Nacos 服务发现）
 | Nacos Server | 2.x | 单机模式即可，地址 `127.0.0.1:8848` |
 | Redis | 任意稳定版 | 仅分布式限流需要，地址 `127.0.0.1:6379` |
 
-### 3.2 一键启动（本机已配套脚本，位于 `C:\其他`）
+### 3.2 启动顺序
 
-```
-start-all.bat   # 依次启动 Nacos → Redis → 后端服务×4 → 网关
-stop-all.bat    # 全部停止
-```
-
-> 脚本使用的 JDK/Maven/Nacos/Redis 均已解压在 `C:\其他\tools`，无全局安装依赖。
+依次启动 **Nacos → Redis → 后端服务 → 网关**；JDK、Maven、Nacos、Redis 按常规方式安装或解压即可，无特殊路径依赖。也可自行封装 `start-all` / `stop-all` 脚本批处理上述命令。
 
 ### 3.3 手动启动步骤
 
@@ -202,11 +197,13 @@ curl http://127.0.0.1:18000/prometheus
 
 | 文件 | 关键项 | 说明 |
 | --- | --- | --- |
-| `gateway-core/src/main/resources/gateway.properties` | `port`、`redis.*` | 网关监听端口与 Redis 连接池 |
-| `backend-*/src/main/resources/application.properties` | `server.port`、`api.registerAddress`、`api.env`、`api.gray` | 后端端口、Nacos 地址、环境、是否灰度实例 |
+| `gateway-core/src/main/resources/gateway.properties` | `port`、`redis.*`、`jwtSecret` | 网关监听端口、Redis 连接池、JWT 签名密钥（可由环境变量 `JWT_SECRET` 覆盖） |
+| `backend-*/src/main/resources/application.properties` | `server.port`、`api.registerAddress`、`api.env`、`api.gray`、`jwt.secret` | 后端端口、Nacos 地址、环境、是否灰度实例、JWT 签名密钥（可由环境变量 `JWT_SECRET` 覆盖） |
 | `gateway-core/src/main/resources/log4j2.xml` | — | 控制台/滚动文件/访问日志三路输出 |
 
-## 六、本次修复清单（相对原始仓库）
+> 安全提示：仓库内的 `jwtSecret` 仅为本地演示默认值，部署时应通过环境变量 `JWT_SECRET` 注入独立密钥，且网关与用户服务保持一致。
+
+## 六、工程优化与缺陷修复记录
 
 | # | 问题 | 修复 |
 | --- | --- | --- |
@@ -228,7 +225,7 @@ curl http://127.0.0.1:18000/prometheus
 | 16 | `MonitorEndFilter`（收尾计时）在稳定排序中先于 `RouterFilter` 执行 | 调整链路构建顺序：先路由转发、后监控收尾 |
 | 17 | `NettyHttpServer` 绑定失败吞掉异常原因；`Bootstrap`/`NettyCoreProcessor` 遗留 `System.out` 与调试注释 | 统一改为日志并保留异常链 |
 | 18 | 示例 `/ping` 返回 `pong——gray` 与灰度无关，且无法区分实例 | 返回 `pong from port {port}`；配置文件清理为可读注释版 |
-| 19 | 仓库提交约 550MB 历史日志与 IDE 配置 | 移除跟踪并新增 `.gitignore`（logs/、.idea/、target/） |
+| 19 | 缺少忽略规则，构建产物与运行日志易被误提交 | 补齐 `.gitignore`，忽略 `logs/`、`*.log`、`.idea/`、`target/` 等目录 |
 
 ## 七、已知限制
 

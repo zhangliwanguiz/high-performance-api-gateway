@@ -4,6 +4,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.zlw.client.core.ApiInvoker;
 import org.zlw.client.core.ApiProtocol;
@@ -21,7 +22,8 @@ import java.util.Date;
 @RestController//标记为控制器，响应json
 @ApiService(serviceId = "backend-user-server", protocol = ApiProtocol.HTTP, patternPath = "/user/**")
 public class UserController {
-    private static final String SECRETKEY = "faewifheafewhefsfjkds";//密钥存储在数据库中，通过加密算法加密后，每次请求时先解密再获取
+    @Value("${jwt.secret:${JWT_SECRET:local-dev-secret-change-me}}")
+    private String secretKey;//JWT 签名密钥，与网关侧保持一致，可通过环境变量 JWT_SECRET 注入
     private static final String COOKIE_NAME = "user-jwt";//cookie名称
     private final UserService userService;//业务层处理业务逻辑。
 
@@ -43,7 +45,7 @@ public class UserController {
         var jwt = Jwts.builder()//生成jwt
                 .setSubject(String.valueOf(user.getId()))//用户id
                 .setIssuedAt(new Date())//当前时间
-                .signWith(SignatureAlgorithm.HS256, SECRETKEY)
+                .signWith(SignatureAlgorithm.HS256, secretKey)
                 .compact();//生成jwt
         //成功后写jwt在cook里面
         response.addCookie(new Cookie(COOKIE_NAME, jwt));//JWT 添加到响应的 Cookie 中。

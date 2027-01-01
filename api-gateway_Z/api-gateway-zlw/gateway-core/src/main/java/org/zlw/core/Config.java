@@ -15,6 +15,9 @@ public class Config {
 
     private String env = "dev";
 
+    // JWT 签名密钥，生产环境请通过环境变量 JWT_SECRET 注入
+    private String jwtSecret = "local-dev-secret-change-me";
+
     //netty
 
     private int eventLoopGroupBossNum = 1;
