@@ -78,8 +78,10 @@ public class DynamicConfigManager {
                     .filter(ServiceInstance::isGray)//灰度
                     .collect(Collectors.toSet());
         }
-
-        return serviceInstances;
+        // 非灰度请求只返回非灰度实例，避免灰度实例承接常规流量
+        return serviceInstances.stream()
+                .filter(instance -> !instance.isGray())
+                .collect(Collectors.toSet());
     }
 
     public void addServiceInstance(String uniqueId, ServiceInstance serviceInstance) {
