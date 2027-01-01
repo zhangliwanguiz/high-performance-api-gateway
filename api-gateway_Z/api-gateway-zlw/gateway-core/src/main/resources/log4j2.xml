@@ -46,14 +46,14 @@
 <!--            <AppenderRef ref="RandomAccessFile"/>-->
 <!--        </Logger>-->
 
-<!--        <Logger name="accessLog" level="info" includeLocation="false">-->
-<!--            <AppenderRef ref="AccessLogFile"/>-->
-<!--        </Logger>-->
+        <!-- 访问日志独立输出到 logs/access.log -->
+        <Logger name="accessLog" level="info" includeLocation="false" additivity="false">
+            <AppenderRef ref="AccessLogFile"/>
+        </Logger>
 
         <Root level="info">
             <Appender-Ref ref="CONSOLE"/>
-<!--            <Appender-Ref ref="accessLog"/>-->
-<!--            <Appender-Ref ref="RandomAccessFile"/>-->
+            <Appender-Ref ref="RandomAccessFile"/>
         </Root>
     </Loggers>
 </Configuration>

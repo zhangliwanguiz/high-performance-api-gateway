@@ -43,7 +43,7 @@ public class Container implements LifeCycle {
     @Override
     public void start() {
         nettyProcessor.start();
-        nettyHttpServer.start();;
+        nettyHttpServer.start();
         nettyHttpClient.start();
         log.info("api gateway started!");
     }

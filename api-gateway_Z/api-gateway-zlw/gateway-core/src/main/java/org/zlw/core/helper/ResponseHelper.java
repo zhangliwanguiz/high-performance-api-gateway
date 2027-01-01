@@ -17,12 +17,12 @@ import java.util.Objects;
 public class ResponseHelper {
 
     /**
-     * 获取响应对象
+     * 获取响应对象（状态码取自 ResponseCode 定义，如 401/404/503）
      */
     public static FullHttpResponse getHttpResponse(ResponseCode responseCode) {
         GatewayResponse gatewayResponse = GatewayResponse.buildGatewayResponse(responseCode);
         DefaultFullHttpResponse httpResponse = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
-                HttpResponseStatus.INTERNAL_SERVER_ERROR,
+                responseCode.getStatus(),
                 Unpooled.wrappedBuffer(gatewayResponse.getContent().getBytes()));
 
         httpResponse.headers().set(HttpHeaderNames.CONTENT_TYPE, HttpHeaderValues.APPLICATION_JSON + ";charset=utf-8");

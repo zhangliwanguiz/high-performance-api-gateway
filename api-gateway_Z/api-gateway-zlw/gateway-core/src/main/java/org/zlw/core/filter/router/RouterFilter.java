@@ -27,121 +27,124 @@ import java.util.concurrent.TimeoutException;
 import static org.zlw.common.constants.FilterConst.*;
 
 /**
- *路由过滤器
- * 熔断降级
+ * 路由转发过滤器（责任链最后一环），支持 Hystrix 熔断降级、超时/IO 异常自动重试与访问日志。
  */
 @Slf4j
 @FilterAspect(id=ROUTER_FILTER_ID,
         name = ROUTER_FILTER_NAME,
         order = ROUTER_FILTER_ORDER)
 public class RouterFilter implements Filter {
-//todo     private static Logger accessLog = LoggerFactory.getLogger("accessLog");
+
+    /** 访问日志，独立输出到 logs/access.log（见 log4j2.xml 中 accessLog 配置） */
+    private static final Logger accessLog = LoggerFactory.getLogger("accessLog");
+
+    private static final String DEFAULT_FALLBACK_RESPONSE = "服务暂时不可用，请稍后重试。";
+
     @Override
     public void doFilter(GatewayContext gatewayContext) throws Exception {
-
         Optional<Rule.HystrixConfig> hystrixConfig = getHystrixConfig(gatewayContext);
-        //没有熔断配置就不走
+        // 配置了熔断规则则走 Hystrix 隔离执行，否则直接异步转发
         if(hystrixConfig.isPresent()){
-            routeWithHystrix(gatewayContext,hystrixConfig);
+            routeWithHystrix(gatewayContext, hystrixConfig);
         }else{
-            route(gatewayContext,hystrixConfig);
+            route(gatewayContext, hystrixConfig);
         }
     }
 
-    private static   Optional<Rule.HystrixConfig> getHystrixConfig(GatewayContext gatewayContext){
+    /**
+     * 查找与当前请求路径匹配的熔断配置
+     */
+    private Optional<Rule.HystrixConfig> getHystrixConfig(GatewayContext gatewayContext){
         Rule rule = gatewayContext.getRule();
-        Optional<Rule.HystrixConfig> hystrixConfig = rule.getHystrixConfigs().stream()
-                .filter(c-> StringUtils.equals(c.getPath(),
-                        gatewayContext.getRequest().getPath()))
+        if(rule.getHystrixConfigs() == null){
+            return Optional.empty();
+        }
+        return rule.getHystrixConfigs().stream()
+                .filter(c-> StringUtils.equals(c.getPath(), gatewayContext.getRequest().getPath()))
                 .findFirst();
-        return hystrixConfig;
     }
 
-
-    private  CompletableFuture<Response> route(GatewayContext gatewayContext,
-                                               Optional<Rule.HystrixConfig> hystrixConfig){
+    /**
+     * 异步转发请求，并在完成后写回响应
+     */
+    private CompletableFuture<Response> route(GatewayContext gatewayContext,
+                                              Optional<Rule.HystrixConfig> hystrixConfig){
         Request request = gatewayContext.getRequest().build();
         CompletableFuture<Response> future = AsyncHttpHelper.getInstance().executeRequest(request);
         boolean whenComplete = ConfigLoader.getConfig().isWhenComplete();
-        /**
-         * 将值写回客户端
-         */
         if (whenComplete) {
-            future.whenComplete((response, throwable) -> {
-                complete(request, response, throwable, gatewayContext,hystrixConfig);
-            });
+            future.whenComplete((response, throwable) ->
+                    complete(request, response, throwable, gatewayContext, hystrixConfig));
         } else {
-            future.whenCompleteAsync((response, throwable) -> {
-                complete(request, response, throwable, gatewayContext,hystrixConfig);
-            });
+            future.whenCompleteAsync((response, throwable) ->
+                    complete(request, response, throwable, gatewayContext, hystrixConfig));
         }
         return future;
     }
-    private void routeWithHystrix(GatewayContext gatewayContext,Optional<Rule.HystrixConfig> hystrixConfig){
+
+    /**
+     * 通过 Hystrix 线程隔离执行转发，超时或异常时返回降级响应
+     */
+    private void routeWithHystrix(GatewayContext gatewayContext, Optional<Rule.HystrixConfig> hystrixConfig){
+        Rule.HystrixConfig config = hystrixConfig.get();
         HystrixCommand.Setter setter =
                 HystrixCommand.Setter
-                        .withGroupKey(HystrixCommandGroupKey.Factory.
-                                asKey(gatewayContext.getUniqueId()))//设置命令组的Key
-                        .andCommandKey(HystrixCommandKey.Factory.
-                                asKey(gatewayContext.getRequest().getPath()))//设置命令的Key
+                        .withGroupKey(HystrixCommandGroupKey.Factory.asKey(gatewayContext.getUniqueId()))
+                        .andCommandKey(HystrixCommandKey.Factory.asKey(gatewayContext.getRequest().getPath()))
                         .andThreadPoolPropertiesDefaults(
-                                HystrixThreadPoolProperties.Setter().
-                                        withCoreSize(hystrixConfig.get().getThreadCoreSize()))//线程池大小
+                                HystrixThreadPoolProperties.Setter()
+                                        .withCoreSize(config.getThreadCoreSize()))
                         .andCommandPropertiesDefaults(HystrixCommandProperties.Setter()
-                                .withExecutionIsolationStrategy(HystrixCommandProperties.
-                                        ExecutionIsolationStrategy.THREAD)// 设置隔离策略为线程隔离。
-                        //超时时间
-                                .withExecutionTimeoutInMilliseconds(hystrixConfig.get()
-                                        .getTimeoutInMilliseconds())//设置执行超时时间
-                                .withExecutionIsolationThreadInterruptOnTimeout(true)//超时后中断执行线程。
-                                .withExecutionTimeoutEnabled(true)//启用超时功能
-                                );
-/**
- * 匿名内部类：执行熔断降级
- */
-        Object result     = new HystrixCommand<Object>(setter) {
+                                .withExecutionIsolationStrategy(HystrixCommandProperties.ExecutionIsolationStrategy.THREAD)
+                                .withExecutionTimeoutInMilliseconds(config.getTimeoutInMilliseconds())
+                                .withExecutionIsolationThreadInterruptOnTimeout(true)
+                                .withExecutionTimeoutEnabled(true));
+
+        new HystrixCommand<Object>(setter) {
             @Override
             protected Object run() throws Exception {
-                route(gatewayContext,hystrixConfig).get();//判断是否异常
+                route(gatewayContext, hystrixConfig).get();
                 return "成功";
             }
 
-            /**
-             * 超时？？？？？？？
-             * @return
-             */
             @Override
             protected Object getFallback(){
-                   System.err.println("Fallback triggered due to: " + getExecutionException());
-                gatewayContext.setResponse( GatewayResponse.buildGatewayResponse("服务暂时不可用，请稍后重试。"));
+                log.warn("hystrix fallback triggered, path={}, cause={}",
+                        gatewayContext.getRequest().getPath(),
+                        getExecutionException() == null ? "unknown" : getExecutionException().getMessage());
+                String fallback = StringUtils.isNotBlank(config.getFallbackResponse())
+                        ? config.getFallbackResponse() : DEFAULT_FALLBACK_RESPONSE;
+                gatewayContext.setResponse(GatewayResponse.buildGatewayResponse(fallback));
                 gatewayContext.written();
                 ResponseHelper.writeResponse(gatewayContext);
-                System.out.println("服务暂时不可用，请稍后重试。");
-                return "服务暂时不可用，请稍后重试。";
+                return fallback;
             }
         }.execute();
-
     }
 
-
-
-
+    /**
+     * 上游响应完成后：处理重试、异常转换，并写回响应与访问日志
+     */
     private void complete(Request request,
                           Response response,
                           Throwable throwable,
-                          GatewayContext gatewayContext,Optional<Rule.HystrixConfig> hystrixConfig) {
-        gatewayContext.releaseRequest();
-
+                          GatewayContext gatewayContext,
+                          Optional<Rule.HystrixConfig> hystrixConfig) {
         Rule rule = gatewayContext.getRule();
-//        int currentRetryTimes = gatewayContext.getCurrentRetryTimes();
-//        int confRetryTimes = rule.getRetryConfig().getTimes();
-        //todo 重试-有用的
-//        if ((throwable instanceof TimeoutException
-//                || throwable instanceof IOException)
-//                && currentRetryTimes<=confRetryTimes && !hystrixConfig.isPresent()) {
-//            doRetry(gatewayContext,currentRetryTimes);
-//            return;
-//        }
+
+        // 超时或 IO 异常时按配置重试；必须在释放请求之前判断，且配置了熔断的路径由 Hystrix 负责降级、不再重试
+        int currentRetryTimes = gatewayContext.getCurrentRetryTimes();
+        int confRetryTimes = rule.getRetryConfig() == null ? 0 : rule.getRetryConfig().getTimes();
+        if ((throwable instanceof TimeoutException || throwable instanceof IOException)
+                && currentRetryTimes < confRetryTimes && !hystrixConfig.isPresent()) {
+            log.warn("request to {} failed ({}), retry {}/{}",
+                    request.getUrl(), throwable.getClass().getSimpleName(),
+                    currentRetryTimes + 1, confRetryTimes);
+            doRetry(gatewayContext, currentRetryTimes);
+            return;
+        }
+
+        gatewayContext.releaseRequest();
 
         try {
             if (Objects.nonNull(throwable)) {
@@ -152,8 +155,7 @@ public class RouterFilter implements Filter {
                     gatewayContext.setResponse(GatewayResponse.buildGatewayResponse(ResponseCode.REQUEST_TIMEOUT));
                 } else {
                     gatewayContext.setThrowable(new ConnectException(throwable,
-                            gatewayContext.getUniqueId(),
-                            url, ResponseCode.HTTP_RESPONSE_ERROR));
+                            gatewayContext.getUniqueId(), url, ResponseCode.HTTP_RESPONSE_ERROR));
                     gatewayContext.setResponse(GatewayResponse.buildGatewayResponse(ResponseCode.HTTP_RESPONSE_ERROR));
                 }
             } else {
@@ -166,27 +168,28 @@ public class RouterFilter implements Filter {
         } finally {
             gatewayContext.written();
             ResponseHelper.writeResponse(gatewayContext);
-            /**
-             * 结束请求后打印访问日志
-             */
-            //todo 访问日志
-//            accessLog.info("{} {} {} {} {} {} {}",
-//                    System.currentTimeMillis() - gatewayContext.getRequest().getBeginTime(),//耗时
-//                    gatewayContext.getRequest().getClientIp(),//客户端ip
-//                    gatewayContext.getRequest().getUniqueId(),//唯一id
-//                    gatewayContext.getRequest().getMethod(),//请求方法
-//                    gatewayContext.getRequest().getPath(),//请求路径
-//                    gatewayContext.getResponse().getHttpResponseStatus().code(),//返回的状态码
-//                    gatewayContext.getResponse().getFutureResponse().getResponseBodyAsBytes().length);//大小
+            // 请求结束后输出访问日志：耗时 客户端IP uniqueId 方法 路径 状态码 响应大小
+            try {
+                accessLog.info("{} {} {} {} {} {} {}",
+                        System.currentTimeMillis() - gatewayContext.getRequest().getBeginTime(),
+                        gatewayContext.getRequest().getClientIp(),
+                        gatewayContext.getRequest().getUniqueId(),
+                        gatewayContext.getRequest().getMethod(),
+                        gatewayContext.getRequest().getPath(),
+                        gatewayContext.getResponse().getHttpResponseStatus().code(),
+                        gatewayContext.getResponse().getFutureResponse() == null ? 0
+                                : gatewayContext.getResponse().getFutureResponse().getResponseBodyAsBytes().length);
+            } catch (Exception e) {
+                log.warn("write access log error", e);
+            }
         }
-
-
     }
 
-
-    private void doRetry(GatewayContext gatewayContext,int retryTimes){
-        System.out.println("当前重试次数为"+retryTimes);
-        gatewayContext.setCurrentRetryTimes(retryTimes+1);
+    /**
+     * 重新执行路由过滤器链
+     */
+    private void doRetry(GatewayContext gatewayContext, int retryTimes){
+        gatewayContext.setCurrentRetryTimes(retryTimes + 1);
         try {
             doFilter(gatewayContext);
         } catch (Exception e) {
@@ -194,5 +197,3 @@ public class RouterFilter implements Filter {
         }
     }
 }
-
-

@@ -197,13 +197,21 @@ public class GatewayRequest implements IGatewayRequest {
      * @param name
      * @return
      */
-    public  io.netty.handler.codec.http.cookie.Cookie getCookie(String name){
+    /**
+     * 获取指定名称的 Cookie；不存在时返回 null
+     * @param name Cookie 名称
+     * @return 对应的 Cookie，未携带该 Cookie 时为 null
+     */
+    public io.netty.handler.codec.http.cookie.Cookie getCookie(String name){
         if(cookieMap == null){
             cookieMap = new HashMap<String,io.netty.handler.codec.http.cookie.Cookie>();
             String cookieStr = getHeaders().get(HttpHeaderNames.COOKIE);
-            Set<io.netty.handler.codec.http.cookie.Cookie> cookies = ServerCookieDecoder.STRICT.decode(cookieStr);
-            for(io.netty.handler.codec.http.cookie.Cookie cookie: cookies){
-                cookieMap.put(name,cookie);
+            if(StringUtils.isNotEmpty(cookieStr)){
+                Set<io.netty.handler.codec.http.cookie.Cookie> cookies = ServerCookieDecoder.STRICT.decode(cookieStr);
+                for(io.netty.handler.codec.http.cookie.Cookie cookie: cookies){
+                    // 以 Cookie 自身的名称作为 key，避免多个 Cookie 相互覆盖
+                    cookieMap.put(cookie.name(), cookie);
+                }
             }
         }
         return cookieMap.get(name);

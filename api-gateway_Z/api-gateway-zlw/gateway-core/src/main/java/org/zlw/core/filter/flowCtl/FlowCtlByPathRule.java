@@ -3,6 +3,8 @@ package org.zlw.core.filter.flowCtl;
 import com.alibaba.fastjson.JSON;
 import org.apache.commons.lang3.StringUtils;
 import org.zlw.common.config.Rule;
+import org.zlw.common.enums.ResponseCode;
+import org.zlw.common.exception.ResponseException;
 import org.zlw.core.redis.JedisUtil;
 
 import java.util.Map;
@@ -12,7 +14,7 @@ import static org.zlw.common.constants.FilterConst.*;
 
 /**
  * @PROJECT_NAME: api-gateway
- * @DESCRIPTION: 根据路基进行流控
+ * @DESCRIPTION: 根据路径进行流控
  */
 public class FlowCtlByPathRule implements IGatewayFlowCtlRule{
 
@@ -22,23 +24,26 @@ public class FlowCtlByPathRule implements IGatewayFlowCtlRule{
 
     private RedisCountLimiter redisCountLimiter;
 
-    private static final String LIMIT_MESSAGE ="您的请求过于频繁,请稍后重试";
+    private static final ConcurrentHashMap<String,FlowCtlByPathRule> servicePathMap = new ConcurrentHashMap<>();
 
-    public FlowCtlByPathRule(String serviceId, String path,RedisCountLimiter redisCountLimiter) {
+    public FlowCtlByPathRule(String serviceId, String path, RedisCountLimiter redisCountLimiter) {
         this.serviceId = serviceId;
         this.path = path;
         this.redisCountLimiter = redisCountLimiter;
     }
 
-    private static ConcurrentHashMap<String,FlowCtlByPathRule> servicePathMap = new ConcurrentHashMap<>();
+    private static final String LIMIT_MESSAGE ="您的请求过于频繁,请稍后重试";
 
     public static  FlowCtlByPathRule getInstance(String serviceId, String path){
         StringBuffer buffer = new StringBuffer();
         String key = buffer.append(serviceId).append(".").append(path).toString();
         FlowCtlByPathRule flowCtlByPathRule = servicePathMap.get(key);
         if(flowCtlByPathRule == null){
-            flowCtlByPathRule = new FlowCtlByPathRule(serviceId,path,new RedisCountLimiter(new JedisUtil()));
-            servicePathMap.put(key,flowCtlByPathRule);
+            FlowCtlByPathRule newRule = new FlowCtlByPathRule(serviceId,path,new RedisCountLimiter(new JedisUtil()));
+            flowCtlByPathRule = servicePathMap.putIfAbsent(key, newRule);
+            if (flowCtlByPathRule == null) {
+                flowCtlByPathRule = newRule;
+            }
         }
         return  flowCtlByPathRule;
     }
@@ -73,7 +78,8 @@ public class FlowCtlByPathRule implements IGatewayFlowCtlRule{
             flag = guavaCountLimiter.acquire((int)count);
         }
         if(!flag){
-            throw new RuntimeException(LIMIT_MESSAGE);
+            // 限流拒绝返回 429 Too Many Requests
+            throw new ResponseException(ResponseCode.FLOW_CTL_LIMITED);
         }
     }
 }

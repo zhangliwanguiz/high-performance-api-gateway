@@ -82,8 +82,10 @@ public class NacosRegisterCenter implements RegisterCenter {
     @Override
     public void deregister(ServiceDefinition serviceDefinition, ServiceInstance serviceInstance) {
         try {
-            namingService.registerInstance(serviceDefinition.getServiceId(),
+            // 从注册中心摘除实例（原实现误调用 registerInstance，导致实例永远无法下线）
+            namingService.deregisterInstance(serviceDefinition.getServiceId(),
                     env, serviceInstance.getIp(), serviceInstance.getPort());
+            log.info("deregister {} {}", serviceDefinition, serviceInstance);
         } catch (NacosException e) {
             throw new RuntimeException(e);
         }
@@ -137,12 +139,14 @@ public class NacosRegisterCenter implements RegisterCenter {
                         .getServicesOfServer(++pageNo, pageSize, env).getData();
             }
 
-        } catch (NacosException e) {
-            throw new RuntimeException(e);
+        } catch (Exception e) {
+            // 定时任务抛出异常会导致后续调度被取消，这里只记录日志，保证订阅任务持续运行
+            log.error("doSubscribeAllServices error", e);
         }
     }
+
     /**
-     * 实现对nacos事件的监听器 这个事件监听器会在Nacos发生事件变化的时候进行回调
+     * 实现对nacos事件的监听器，这个事件监听器会在Nacos发生事件变化的时候进行回调。
      * NamingEvent 是一个事件对象，用于表示与服务命名空间（Naming）相关的事件。
      * NamingEvent 的作用是用于监听和处理命名空间中的服务实例（Service Instance）的变化，
      * 以便应用程序可以根据这些变化来动态地更新服务实例列表，以保持与注册中心的同步。
@@ -186,8 +190,9 @@ public class NacosRegisterCenter implements RegisterCenter {
  */
                     registerCenterListenerList.stream()
                             .forEach(l -> l.onChange(serviceDefinition, set));
-                } catch (NacosException e) {
-                    throw new RuntimeException(e);
+                } catch (Exception e) {
+                    // 监听回调中抛出异常会中断 Nacos 的后续通知，这里只记录日志
+                    log.error("onEvent error, serviceName={}", serviceName, e);
                 }
 
 

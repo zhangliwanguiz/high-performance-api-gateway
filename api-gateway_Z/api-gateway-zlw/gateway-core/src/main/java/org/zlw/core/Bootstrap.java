@@ -28,7 +28,8 @@ public class Bootstrap
     {
         // 加载网关端口配置
         Config config = ConfigLoader.getInstance().load(args);
-        System.out.println(config.getPort());
+        log.info("gateway config loaded: port={}, registryAddress={}, env={}",
+                config.getPort(), config.getRegistryAddress(), config.getEnv());
         //连接配置中心
         ServiceLoader<ConfigCenter> serviceLoader = ServiceLoader.load(ConfigCenter.class);
         final ConfigCenter configCenter = serviceLoader.findFirst().orElseThrow(() -> {
@@ -97,7 +98,6 @@ public class Bootstrap
     }
     private static ServiceInstance buildGatewayServiceInstance(Config config) {
         String localIp = NetUtils.getLocalIp();
-        System.out.println(localIp);
         int port = config.getPort();
         ServiceInstance serviceInstance = new ServiceInstance();
         serviceInstance.setServiceInstanceId(localIp + COLON_SEPARATOR + port);

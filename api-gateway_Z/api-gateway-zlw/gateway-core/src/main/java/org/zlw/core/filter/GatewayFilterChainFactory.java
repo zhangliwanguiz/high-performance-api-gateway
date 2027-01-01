@@ -4,7 +4,6 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.checkerframework.checker.units.qual.C;
 import org.zlw.common.config.Rule;
 import org.zlw.common.constants.FilterConst;
 import org.zlw.core.context.GatewayContext;
@@ -56,13 +55,6 @@ public class GatewayFilterChainFactory  implements FilterFactory{
         });
 
     }
-    public static void main(String[] args) {
-        new GatewayFilterChainFactory();
-    }
-
-
-
-
     /**
      * 使用Caffeine缓存 并且设定过期时间10min
      */
@@ -79,7 +71,6 @@ public class GatewayFilterChainFactory  implements FilterFactory{
         List<Filter> filters = new ArrayList<>();
         filters.add(getFilterInfo(FilterConst.GRAY_FILTER_ID));
         filters.add(getFilterInfo(FilterConst.MONITOR_FILTER_ID));
-        filters.add(getFilterInfo(FilterConst.MONITOR_END_FILTER_ID));
         filters.add(getFilterInfo(FilterConst.MOCK_FILTER_ID));
 
         if(rule != null){
@@ -98,8 +89,10 @@ public class GatewayFilterChainFactory  implements FilterFactory{
                 }
             }
         }
-        //todo 添加路由过滤器-这是最后一步
+        // 路由过滤器负责发起转发，监控收尾过滤器负责结束计时，两者同为 MAX_VALUE，
+        // 依靠稳定排序保持添加顺序：先路由转发、后监控收尾
         filters.add(getFilterInfo(FilterConst.ROUTER_FILTER_ID));
+        filters.add(getFilterInfo(FilterConst.MONITOR_END_FILTER_ID));
         //排序
         filters.sort(Comparator.comparingInt(Filter::getOrder));
         //添加到链表中

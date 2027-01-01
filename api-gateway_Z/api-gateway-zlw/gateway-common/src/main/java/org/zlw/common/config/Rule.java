@@ -320,7 +320,9 @@ public class Rule implements Comparable<Rule>, Serializable {
 
     @Override
     public int compareTo(Rule o) {
-        int  orderCompare = Integer.compare(getOrder(),o.getOrder());
+        Integer thisOrder = getOrder() == null ? 0 : getOrder();
+        Integer otherOrder = o.getOrder() == null ? 0 : o.getOrder();
+        int orderCompare = Integer.compare(thisOrder, otherOrder);
         if(orderCompare == 0){
             return getId().compareTo(o.getId());
         }
@@ -328,19 +330,17 @@ public class Rule implements Comparable<Rule>, Serializable {
     }
 
     @Override
-    public  boolean equals(Object o){
-        if (this == o) return  true;
-
-        if((o== null) || getClass() != o.getClass()){
+    public boolean equals(Object o){
+        if (this == o) return true;
+        if((o == null) || getClass() != o.getClass()){
             return false;
         }
-
-        FilterConfig that =(FilterConfig)o;
-        return id.equals(that.id);
+        Rule rule = (Rule)o;
+        return Objects.equals(id, rule.id);
     }
 
     @Override
-    public  int hashCode(){
+    public int hashCode(){
         return Objects.hash(id);
     }
 }

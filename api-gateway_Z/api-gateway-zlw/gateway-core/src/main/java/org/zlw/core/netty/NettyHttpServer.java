@@ -95,7 +95,8 @@ public class NettyHttpServer implements LifeCycle {
 
             log.info("server startup on port {}", this.config.getPort());
         } catch (Exception e) {
-            throw new RuntimeException();
+            log.error("netty server bind failed, port={}", this.config.getPort(), e);
+            throw new RuntimeException("netty server bind failed, port=" + this.config.getPort(), e);
         }
     }
 

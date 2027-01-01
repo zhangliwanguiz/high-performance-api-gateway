@@ -27,9 +27,11 @@ public class UserAuthFilter implements Filter {
         if (ctx.getRule().getFilterConfig(USER_AUTH_FILTER_ID) == null) {
             return;
         }
-        String token = ctx.getRequest().getCookie(COOKIE_NAME).value();//从cookie中获取token
+        // 从 Cookie 中获取 token；未携带 Cookie 或 token 为空均视为未登录
+        io.netty.handler.codec.http.cookie.Cookie cookie = ctx.getRequest().getCookie(COOKIE_NAME);
+        String token = cookie == null ? null : cookie.value();
         if (StringUtils.isBlank(token)) {
-            throw new ResponseException(ResponseCode.UNAUTHORIZED);//未登录
+            throw new ResponseException(ResponseCode.UNAUTHORIZED);// 未登录
         }
 
         try {

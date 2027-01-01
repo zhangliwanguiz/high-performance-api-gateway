@@ -1,0 +1,18 @@
+# 构建产物
+target/
+*.class
+*.jar
+
+# 日志
+logs/
+*.log
+logs - 副本/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -6,7 +6,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.zlw.common.config.*;
 import org.zlw.common.constants.BasicConst;
 import org.zlw.common.constants.GatewayConst;
-import org.zlw.common.constants.GatewayProtocol;
 import org.zlw.common.exception.ResponseException;
 import org.zlw.core.context.GatewayContext;
 import org.zlw.core.request.GatewayRequest;
@@ -18,94 +17,70 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.zlw.common.enums.ResponseCode.PATH_NO_MATCHED;
+import static org.zlw.common.enums.ResponseCode.REQUEST_PARSE_ERROR;
+import static org.zlw.common.enums.ResponseCode.SERVICE_DEFINITION_NOT_FOUND;
 
-
+/**
+ * 请求辅助类：负责把 Netty 收到的 FullHttpRequest 构建成网关上下文
+ */
 public class RequestHelper {
 
+    /**
+     * 构建 GatewayContext：解析请求头 uniqueId，定位服务定义与匹配路由规则
+     */
     public static GatewayContext doContext(FullHttpRequest request, ChannelHandlerContext ctx) {
 
-        //	构建请求对象GatewayRequest
+        // 构建请求对象 GatewayRequest
         GatewayRequest gateWayRequest = doRequest(request, ctx);
-//        System.out.println("22222222222222222");
-//        System.out.println(request);
 
-//        1111端口
-        //	根据请求对象里的uniqueId，获取资源服务信息(也就是服务定义信息)
-        //todo 变成动态获取
-//        ServiceDefinition serviceDefinition = ServiceDefinition.builder()
-////                .serviceId("demo")
-//                .serviceId(gateWayRequest.getUniquedId())
-//                .enable(true)
-//                .version("v1")
-//                .patternPath("**")
-//                .envType("dev")
-//                .protocol(GatewayProtocol.HTTP)
-//                .build();
-//	根据请求对象里的uniqueId，获取资源服务信息(也就是服务定义信息)
-        ServiceDefinition serviceDefinition = DynamicConfigManager.getInstance().getServiceDefinition(gateWayRequest.getUniqueId());
+        // 请求头必须携带 uniqueId（格式：服务ID:版本），否则快速失败返回 400
+        if (StringUtils.isBlank(gateWayRequest.getUniqueId())) {
+            throw new ResponseException(REQUEST_PARSE_ERROR);
+        }
 
+        // 根据请求头中的 uniqueId 从动态配置管理器获取服务定义信息
+        ServiceDefinition serviceDefinition = DynamicConfigManager.getInstance()
+                .getServiceDefinition(gateWayRequest.getUniqueId());
+        // 服务未注册/未启动时返回 404
+        if (serviceDefinition == null) {
+            throw new ResponseException(SERVICE_DEFINITION_NOT_FOUND);
+        }
 
-        //	根据请求对象获取服务定义对应的方法调用，然后获取对应的规则
-        ServiceInvoker serviceInvoker = new HttpServiceInvoker();
-        serviceInvoker.setInvokerPath(gateWayRequest.getPath());
-        serviceInvoker.setTimeout(500);
-        //todo	根据请求对象获取规则
-        Rule rule = getRule(gateWayRequest,serviceDefinition.getServiceId());
+        // 根据 uniqueId 对应的服务ID匹配路由规则
+        Rule rule = getRule(gateWayRequest, serviceDefinition.getServiceId());
 
-        //	构建我们而定GateWayContext对象
-        GatewayContext gatewayContext = new GatewayContext(
+        // 构建 GatewayContext 对象
+        return new GatewayContext(
                 serviceDefinition.getProtocol(),
                 ctx,
                 HttpUtil.isKeepAlive(request),
                 gateWayRequest,
-                rule,0);
-//        System.out.println("66666666666666666");
-//        System.out.println( gateWayRequest.getFinalUrl());
-//        System.out.println( gatewayContext.getRequest().getFinalUrl());
-//        端口1111
-
-        //todo 后续服务发现做完，这里都要改成动态的,负载均衡--- 已经变成动态的了-》LoadBanlanceFilter
-//        gatewayContext.getRequest().setModifyHost("127.0.0.1:8080");
-
-        return gatewayContext;
+                rule, 0);
     }
 
     /**
-     *构建Request请求对象
+     * 构建 GatewayRequest 请求对象
      */
     private static GatewayRequest doRequest(FullHttpRequest fullHttpRequest, ChannelHandlerContext ctx) {
 
         HttpHeaders headers = fullHttpRequest.headers();
-//        System.out.println("444444_full_headers_ GatewayRequest doRequest");
-//        System.out.println(fullHttpRequest.headers());
-        //	从header头获取必须要传入的关键属性 uniqueId
+        // 从请求头获取必须传入的关键属性 uniqueId（如 backend-http-server:1.0.0）
         String uniqueId = headers.get(GatewayConst.UNIQUE_ID);
 
         String host = headers.get(HttpHeaderNames.HOST);
         HttpMethod method = fullHttpRequest.method();
         String uri = fullHttpRequest.uri();
         String clientIp = getClientIp(ctx, fullHttpRequest);
-        String contentType = HttpUtil.getMimeType(fullHttpRequest) == null ? null : HttpUtil.getMimeType(fullHttpRequest).toString();
+        String contentType = HttpUtil.getMimeType(fullHttpRequest) == null
+                ? null : HttpUtil.getMimeType(fullHttpRequest).toString();
         Charset charset = HttpUtil.getCharset(fullHttpRequest, StandardCharsets.UTF_8);
 
-        GatewayRequest gatewayRequest = new GatewayRequest(uniqueId,
-                charset,
-                clientIp,
-                host,
-                uri,
-                method,
-                contentType,
-                headers,
-                fullHttpRequest);
-//        System.out.println("3333333333GatewayRequest doRequest");
-//        System.out.println(gatewayRequest.getFinalUrl());
-//        System.out.println(gatewayRequest.);
-//        http://localhost:1111/http-demo/ping
-        return gatewayRequest;
+        return new GatewayRequest(uniqueId, charset, clientIp, host, uri, method,
+                contentType, headers, fullHttpRequest);
     }
 
     /**
-     * 获取客户端ip
+     * 获取客户端真实 IP：优先取 X-Forwarded-For 第一段，否则取连接的远端地址
      */
     private static String getClientIp(ChannelHandlerContext ctx, FullHttpRequest request) {
         String xForwardedValue = request.headers().get(BasicConst.HTTP_FORWARD_SEPARATOR);
@@ -123,24 +98,20 @@ public class RequestHelper {
         }
         return clientIp;
     }
+
     /**
-     * 获取Rule对象，完成了规则和路径的匹配
-     * @param gateWayRequest
-     * @return
+     * 匹配路由规则：先按 "服务ID.路径" 精确匹配，再按服务ID下的前缀规则匹配
      */
-    private  static Rule getRule(GatewayRequest gateWayRequest,String serviceId){
+    private static Rule getRule(GatewayRequest gateWayRequest, String serviceId){
         String key = serviceId + "." + gateWayRequest.getPath();
-        Rule rule = DynamicConfigManager.getInstance().getRuleByPath(key);//配置中心拿到
+        Rule rule = DynamicConfigManager.getInstance().getRuleByPath(key);
 
         if (rule != null){
             return rule;
         }
-        //todo  请求前缀找到对应配置
+        // 按请求前缀匹配规则，未匹配到则快速失败
         return DynamicConfigManager.getInstance().getRuleByServiceId(serviceId)
                 .stream().filter(r -> gateWayRequest.getPath().startsWith(r.getPrefix()))
                 .findAny().orElseThrow(()-> new ResponseException(PATH_NO_MATCHED));
     }
 }
-
-
-

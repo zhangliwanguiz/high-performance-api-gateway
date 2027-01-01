@@ -21,6 +21,8 @@ public enum ResponseCode {
 
     REQUEST_TIMEOUT(HttpResponseStatus.GATEWAY_TIMEOUT, 10007, "连接下游服务超时"),
 
+    FLOW_CTL_LIMITED(HttpResponseStatus.TOO_MANY_REQUESTS, 10008, "您的请求过于频繁,请稍后重试"),
+
     HTTP_RESPONSE_ERROR(HttpResponseStatus.INTERNAL_SERVER_ERROR, 10030, "服务返回异常"),
 
     DUBBO_DISPATCH_CONFIG_EMPTY(HttpResponseStatus.INTERNAL_SERVER_ERROR, 10016, "路由配置不能为空"),

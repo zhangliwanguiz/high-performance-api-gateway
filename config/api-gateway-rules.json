@@ -1,0 +1,66 @@
+{
+  "rules": [
+    {
+      "id": "http-server-rule",
+      "name": "http-server-rule",
+      "protocol": "http",
+      "serviceId": "backend-http-server",
+      "prefix": "/http-server",
+      "paths": ["/http-server/ping"],
+      "order": 1,
+      "filterConfigs": [
+        {"id": "load_balance_filter", "config": "{\"load_balance\":\"RoundRobin\"}"},
+        {"id": "flow_ctl_filter", "config": ""}
+      ],
+      "retryConfig": {"times": 0},
+      "flowCtlConfigs": [],
+      "hystrixConfigs": []
+    },
+    {
+      "id": "http-mock-rule",
+      "name": "http-mock-rule",
+      "protocol": "http",
+      "serviceId": "backend-http-server",
+      "prefix": "/http-server/mock",
+      "paths": ["/http-server/mock"],
+      "order": 2,
+      "filterConfigs": [
+        {"id": "mock_filter", "config": "{\"GET /http-server/mock\":\"{\\\"code\\\":0,\\\"msg\\\":\\\"mock data from gateway\\\"}\"}"}
+      ],
+      "retryConfig": {"times": 0},
+      "flowCtlConfigs": [],
+      "hystrixConfigs": []
+    },
+    {
+      "id": "user-login-rule",
+      "name": "user-login-rule",
+      "protocol": "http",
+      "serviceId": "backend-user-server",
+      "prefix": "/user",
+      "paths": ["/user/login"],
+      "order": 1,
+      "filterConfigs": [
+        {"id": "load_balance_filter", "config": "{\"load_balance\":\"Random\"}"}
+      ],
+      "retryConfig": {"times": 0},
+      "flowCtlConfigs": [],
+      "hystrixConfigs": []
+    },
+    {
+      "id": "user-private-rule",
+      "name": "user-private-rule",
+      "protocol": "http",
+      "serviceId": "backend-user-server",
+      "prefix": "/user",
+      "paths": ["/user/private/user-info"],
+      "order": 1,
+      "filterConfigs": [
+        {"id": "load_balance_filter", "config": "{\"load_balance\":\"Random\"}"},
+        {"id": "user_auth_filter", "config": ""}
+      ],
+      "retryConfig": {"times": 0},
+      "flowCtlConfigs": [],
+      "hystrixConfigs": []
+    }
+  ]
+}

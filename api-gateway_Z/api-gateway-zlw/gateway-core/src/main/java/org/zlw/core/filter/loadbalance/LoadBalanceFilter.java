@@ -33,10 +33,14 @@ public class LoadBalanceFilter implements Filter {
     public void doFilter(GatewayContext ctx){
         String serviceId = ctx.getUniqueId();//服务id
         IGatewayLoadBalanceRule gatewayLoadBalanceRule = getLoadBalanceRule(ctx);//对应实现的类
+        if(gatewayLoadBalanceRule == null){
+            log.warn("no load balance rule config for :{}", serviceId);
+            throw new NotFoundException(SERVICE_INSTANCE_NOT_FOUND);
+        }
         ServiceInstance serviceInstance = gatewayLoadBalanceRule.choose(serviceId,ctx.isGray());
-        System.out.println("IP为"+serviceInstance.getIp()+",端口号："+serviceInstance.getPort());
         GatewayRequest request = ctx.getRequest();
         if(serviceInstance != null && request != null){
+            log.info("load balance choose instance: {}:{}", serviceInstance.getIp(), serviceInstance.getPort());
             String host  = serviceInstance.getIp()+":"+serviceInstance.getPort();
             request.setModifyHost(host);
         }else{

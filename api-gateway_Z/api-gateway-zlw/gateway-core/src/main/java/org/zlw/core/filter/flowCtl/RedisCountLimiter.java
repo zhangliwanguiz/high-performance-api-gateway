@@ -27,6 +27,7 @@ public class RedisCountLimiter {
         try {
             Object object = jedisUtil.executeScript(key,limit,expire);
             if(object == null){
+                // Redis 异常时放行（fail-open），避免限流组件故障阻断全部请求
                 return true;
             }
             Long result = Long.valueOf(object.toString());
@@ -35,7 +36,8 @@ public class RedisCountLimiter {
             }
         }
         catch (Exception e){
-            throw  new RuntimeException("分布式限流发生错误");
+            log.error("distributed flow ctl error, key={}", key, e);
+            return true;
         }
         return true;
     }

@@ -81,6 +81,15 @@ public class GatewayResponse {
     }
 
     /**
+     * 处理返回json对象，失败时调用（单参精确重载，避免重载解析命中 Object 版本导致枚举名被当作 data）
+     * @param code
+     * @return
+     */
+    public static GatewayResponse buildGatewayResponse(ResponseCode code){
+        return buildGatewayResponse(code, (Object[]) null);
+    }
+
+    /**
      * 处理返回json对象，成功时调用
      * @param data
      * @return
